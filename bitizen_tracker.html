@@ -89,6 +89,8 @@
     display: inline-flex; align-items: center; gap: 5px;
     padding: 2px 8px; border: 2px solid; font-size: 15px;
   }
+  .lv0 { border-color: #555570; color: #555570; }
+  .lv1 { border-color: #c060c0; color: #c060c0; }
   .lv2 { border-color: var(--none-col); color: var(--none-col); }
   .lv3 { border-color: var(--bronze); color: var(--bronze); }
   .lv4 { border-color: var(--silver); color: var(--silver); }
@@ -179,6 +181,8 @@
     padding: 2px 5px; border: 2px solid; flex-shrink: 0; line-height: 1.4;
     min-width: 54px; text-align: center;
   }
+  .tag-0 { color: #555570; border-color: #555570; background: rgba(85,85,112,0.1); }
+  .tag-1 { color: #c060c0; border-color: #c060c0; background: rgba(192,96,192,0.1); }
   .tag-2 { color: var(--none-col); border-color: var(--none-col); background: rgba(144,144,168,0.08); }
   .tag-3 { color: var(--bronze); border-color: var(--bronze); background: rgba(205,127,50,0.1); }
   .tag-4 { color: var(--silver); border-color: var(--silver); background: rgba(168,200,240,0.1); }
@@ -203,16 +207,19 @@
   .cval { width: 30px; text-align: center; font-size: 21px; color: var(--gold); }
   .cmax { font-size: 15px; color: var(--muted); }
 
-  /* Promote button */
-  .promote-btn {
+  /* Promote / Demote buttons */
+  .promote-btn, .demote-btn {
     font-family: 'VT323', monospace; font-size: 15px;
-    padding: 2px 7px; border: 2px solid var(--green); color: var(--green);
-    background: rgba(56,176,56,0.1); cursor: pointer;
+    padding: 2px 7px; border: 2px solid; cursor: pointer;
     transition: all 0.15s; white-space: nowrap; flex-shrink: 0;
     -webkit-tap-highlight-color: transparent;
   }
+  .promote-btn { border-color: var(--green); color: var(--green); background: rgba(56,176,56,0.1); }
   .promote-btn:hover { background: rgba(56,176,56,0.25); }
   .promote-btn:active { transform: scale(0.92); }
+  .demote-btn { border-color: var(--red); color: var(--red); background: rgba(224,48,48,0.08); }
+  .demote-btn:hover { background: rgba(224,48,48,0.2); }
+  .demote-btn:active { transform: scale(0.92); }
 
   /* Maxed state */
   .bitizen.is-maxed { background: rgba(248,192,0,0.05); border-color: rgba(248,192,0,0.18); }
@@ -265,7 +272,9 @@
 
 <div class="legend">
   <span class="legend-title">LEVELS:</span>
-  <span class="lvl-badge lv2">✦ NONE &nbsp;(0–3)</span>
+  <span class="lvl-badge lv0">✗ NOT YET (0–1)</span>
+  <span class="lvl-badge lv1">● ON &nbsp;&nbsp;&nbsp;&nbsp;(0–1)</span>
+  <span class="lvl-badge lv2">✦ NONE &nbsp;&nbsp;(0–3)</span>
   <span class="lvl-badge lv3">🥉 BRONZE (0–4)</span>
   <span class="lvl-badge lv4">🥈 SILVER &nbsp;(0–6)</span>
   <span class="lvl-badge lv5">🥇 GOLD &nbsp; (0–6)</span>
@@ -289,14 +298,16 @@
 
 <script>
 // Level system
-// level 2 (None):   max 3 cards  → promotes to level 3 at 0/4
-// level 3 (Bronze): max 4 cards  → promotes to level 4 at 0/6
-// level 4 (Silver): max 6 cards  → promotes to level 5 at 0/6
-// level 5 (Gold):   max 6 cards  → maxed when 6/6
+// level 0 (Not Yet): 0/1 card  → find card → promotes to level 1
+// level 1 (On):      0/1 card  → find card → promotes to level 2
+// level 2 (None):    0/3 cards → 3/3 → promotes to level 3
+// level 3 (Bronze):  0/4 cards → 4/4 → promotes to level 4
+// level 4 (Silver):  0/6 cards → 6/6 → promotes to level 5
+// level 5 (Gold):    0/6 cards → 6/6 → maxed!
 
-const LEVEL_MAX   = { 2: 3, 3: 4, 4: 6, 5: 6 };
-const LEVEL_LABEL = { 2: 'NONE', 3: 'BRNZ', 4: 'SLVR', 5: 'GOLD' };
-const LEVEL_TAG   = { 2: 'tag-2', 3: 'tag-3', 4: 'tag-4', 5: 'tag-5' };
+const LEVEL_MAX   = { 0: 1, 1: 1, 2: 3, 3: 4, 4: 6, 5: 6 };
+const LEVEL_LABEL = { 0: 'N/YET', 1: 'ON', 2: 'NONE', 3: 'BRNZ', 4: 'SLVR', 5: 'GOLD' };
+const LEVEL_TAG   = { 0: 'tag-0', 1: 'tag-1', 2: 'tag-2', 3: 'tag-3', 4: 'tag-4', 5: 'tag-5' };
 const EMOJIS      = ['🎬','⚔️','📺','🚀','🎮','🎵','🏈','🎭','⚡','🌟','🗡️','🐢'];
 
 const DATA = [{"name":"Animated Movies","bitizens":[{"name":"Space Ranger","level":4,"cards":2},{"name":"Ogre","level":3,"cards":2},{"name":"Incredible Man","level":3,"cards":1},{"name":"Alien Pet","level":3,"cards":1},{"name":"Hidden Chef","level":2,"cards":1},{"name":"Frozen Sloth","level":5,"cards":0}]},{"name":"Fantasy Movies & Series","bitizens":[{"name":"Mighty Wizard","level":4,"cards":3},{"name":"Monster Hunter","level":3,"cards":2},{"name":"Pan","level":2,"cards":2},{"name":"Wacky Pirate","level":2,"cards":2},{"name":"North Prince","level":3,"cards":1},{"name":"Barbarian","level":4,"cards":0}]},{"name":"Animated Series","bitizens":[{"name":"Blue Haired Lady","level":4,"cards":2},{"name":"Marsh's Boy","level":4,"cards":2},{"name":"Basket Burglar","level":4,"cards":2},{"name":"Old Explorer","level":3,"cards":2},{"name":"Dog's Human","level":4,"cards":1},{"name":"Crazy Scientist","level":3,"cards":1},{"name":"Katana Master","level":5,"cards":0}]},{"name":"Sci-Fi","bitizens":[{"name":"Son of Duke","level":3,"cards":3},{"name":"Time Traveller","level":3,"cards":2},{"name":"Vulcan","level":3,"cards":2},{"name":"Neon Biker","level":3,"cards":2},{"name":"Dr. What","level":4,"cards":1},{"name":"Hasta la Vista","level":4,"cards":1},{"name":"Alien Agent","level":4,"cards":0},{"name":"Slomo Guy","level":3,"cards":0}]},{"name":"Video Games","bitizens":[{"name":"Sister Guardian","level":4,"cards":4},{"name":"Tomb Crawler","level":4,"cards":3},{"name":"Pest Control","level":3,"cards":3},{"name":"God Slayer","level":3,"cards":3},{"name":"Fireball Master","level":4,"cards":1},{"name":"Vault Dweller","level":4,"cards":1},{"name":"Relic Thief","level":3,"cards":1},{"name":"Mute Scientist","level":4,"cards":0}]},{"name":"Music Icons","bitizens":[{"name":"King of Pop","level":3,"cards":3},{"name":"Long Tongue","level":3,"cards":1},{"name":"NY Singer","level":4,"cards":0},{"name":"Eeeooo Man","level":4,"cards":0},{"name":"RocknRoll King","level":3,"cards":0},{"name":"Spicy Girl","level":3,"cards":0}]},{"name":"American Sports","bitizens":[{"name":"Tom TD","level":2,"cards":2},{"name":"Great One","level":4,"cards":1},{"name":"Bambino","level":3,"cards":1},{"name":"Momma Smash","level":3,"cards":1},{"name":"The Greatest","level":2,"cards":1},{"name":"Flying Fish","level":4,"cards":0},{"name":"GOAT","level":3,"cards":0}]},{"name":"Acting Icons","bitizens":[{"name":"Mr Scissors","level":2,"cards":2},{"name":"The Runner","level":2,"cards":2},{"name":"John McCop","level":3,"cards":1},{"name":"The Bride","level":2,"cards":1},{"name":"Secret Agent","level":3,"cards":0},{"name":"Blonde Bombshell","level":3,"cards":0},{"name":"Gunslinger","level":2,"cards":0}]},{"name":"Greek Gods","bitizens":[{"name":"Centaur","level":4,"cards":2},{"name":"Minotaur","level":2,"cards":2},{"name":"Poseidon","level":2,"cards":2},{"name":"Medusa","level":3,"cards":1},{"name":"Ares","level":3,"cards":1},{"name":"Hercules","level":3,"cards":1},{"name":"Zeus","level":2,"cards":1}]},{"name":"Pop Culture Pantheon","bitizens":[{"name":"Elijah Bagfoot","level":3,"cards":2},{"name":"Green Face","level":2,"cards":2},{"name":"Cybercop","level":2,"cards":2},{"name":"Baldemort","level":2,"cards":2},{"name":"Flexibot","level":2,"cards":1},{"name":"Marvin Geek","level":4,"cards":0},{"name":"Mr Lentil","level":3,"cards":0}]},{"name":"Slash Club","bitizens":[{"name":"Dragon Slayer","level":2,"cards":2},{"name":"Swordmaster","level":3,"cards":1},{"name":"Him Guy","level":3,"cards":1},{"name":"Johnny Axe","level":2,"cards":1},{"name":"Hoplite","level":2,"cards":1},{"name":"Amazon Princess","level":3,"cards":0}]},{"name":"Warrior Turtle","bitizens":[{"name":"Yellow Suit","level":2,"cards":2},{"name":"Red Turtle","level":2,"cards":2},{"name":"Shredder","level":3,"cards":1},{"name":"Purple Turtle","level":3,"cards":1},{"name":"Orange Turtle","level":3,"cards":0},{"name":"Masked Vigilante","level":3,"cards":0},{"name":"Splinter","level":3,"cards":0},{"name":"Blue Turtle","level":2,"cards":0}]}];
@@ -304,9 +315,16 @@ const DATA = [{"name":"Animated Movies","bitizens":[{"name":"Space Ranger","leve
 // Load state
 let state;
 try {
-  const raw = localStorage.getItem('bitizen_v2');
+  const raw = localStorage.getItem('bitizen_v3');
   state = raw ? JSON.parse(raw) : null;
 } catch(e) { state = null; }
+
+if (!state) {
+  try {
+    const old = localStorage.getItem('bitizen_v2');
+    if (old) state = JSON.parse(old);
+  } catch(e) {}
+}
 
 if (!state) {
   state = {};
@@ -328,16 +346,21 @@ function getS(cName, bName) {
 }
 
 function isMaxed(s) { return s.level === 5 && s.cards >= LEVEL_MAX[5]; }
-function isReadyToPromote(s) { return s.level < 5 && s.cards >= LEVEL_MAX[s.level]; }
+function isReadyToPromote(s) { return s.level >= 2 && s.level < 5 && s.cards >= LEVEL_MAX[s.level]; }
 
 function save() {
-  try { localStorage.setItem('bitizen_v2', JSON.stringify(state)); } catch(e) {}
+  try { localStorage.setItem('bitizen_v3', JSON.stringify(state)); } catch(e) {}
   showToast('✓ SAVED');
 }
 
 function changeCards(cName, bName, delta) {
   const s = getS(cName, bName);
   s.cards = Math.max(0, Math.min(LEVEL_MAX[s.level], s.cards + delta));
+  // Auto-promote levels 0 and 1 when card is found
+  if ((s.level === 0 || s.level === 1) && s.cards >= LEVEL_MAX[s.level]) {
+    s.level += 1;
+    s.cards = 0;
+  }
   save(); renderAll(); updateStats();
 }
 
@@ -352,7 +375,7 @@ function promote(cName, bName) {
 
 function demote(cName, bName) {
   const s = getS(cName, bName);
-  if (s.level > 2) {
+  if (s.level > 0) {
     s.level -= 1;
     s.cards = 0;
     save(); renderAll(); updateStats();
@@ -401,16 +424,17 @@ function renderAll() {
       const cn = esc(coll.name), bn = esc(b.name);
 
       return `
-        <div class="bitizen${maxed ? ' is-maxed' : ''}">
-          <span class="lvl-tag ${LEVEL_TAG[s.level]}" title="Right-click to demote" onclick="" ondblclick="demote('${cn}','${bn}')">${LEVEL_LABEL[s.level]}</span>
+        <div class="bitizen${maxed ? ' is-maxed' : ''}${s.level === 0 ? ' is-notyet' : ''}">
+          <span class="lvl-tag ${LEVEL_TAG[s.level]}">${LEVEL_LABEL[s.level]}</span>
           <span class="bit-name" title="${b.name}">${b.name}</span>
+          ${s.level > 0 ? `<button class="demote-btn" onclick="demote('${cn}','${bn}')">▼</button>` : ''}
           ${ready ? `<button class="promote-btn" onclick="promote('${cn}','${bn}')">▲ PROMOTE</button>` : ''}
           ${maxed ? `<span style="color:var(--gold);font-size:17px;flex-shrink:0">★ MAX</span>` : ''}
           <div class="counter">
             <button class="cbtn" onclick="changeCards('${cn}','${bn}',-1)" ${s.cards<=0?'disabled':''}>−</button>
             <span class="cval">${s.cards}</span>
             <span class="cmax">/${maxCards}</span>
-            <button class="cbtn" onclick="changeCards('${cn}','${bn}',1)" ${s.cards>=maxCards?'disabled':''}>+</button>
+            <button class="cbtn" onclick="changeCards('${cn}','${bn}',1)" ${s.cards>=maxCards || s.level===0 && s.cards===0 ? '' : ''}>+</button>
           </div>
         </div>`;
     }).join('');
@@ -453,7 +477,7 @@ updateStats();
 
 function exportSave() {
   const date = new Date().toISOString().slice(0,10);
-  const payload = JSON.stringify({ version: 2, date, state }, null, 2);
+  const payload = JSON.stringify({ version: 3, date, state }, null, 2);
   const blob = new Blob([payload], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -473,7 +497,7 @@ function importSave(event) {
       if (!parsed.state) throw new Error('Invalid file');
       if (!confirm('Import this save? Your current progress will be replaced.')) return;
       state = parsed.state;
-      localStorage.setItem('bitizen_v2', JSON.stringify(state));
+      localStorage.setItem('bitizen_v3', JSON.stringify(state));
       renderAll();
       updateStats();
       showToast('📂 IMPORTED!');
