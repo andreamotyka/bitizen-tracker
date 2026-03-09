@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tiny Tower Bitizen Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky: #5c94fc;
+    --sky-dark: #3060c0;
+    --gold: #f8c000;
+    --gold-dark: #c89000;
+    --silver: #a8c8f0;
+    --bronze: #cd7f32;
+    --none-col: #9090a8;
+    --green: #38b038;
+    --green-dark: #208020;
+    --red: #e03030;
+    --bg: #1a1a2e;
+    --card-bg: #16213e;
+    --text: #e8e8f8;
+    --muted: #7878a0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(92,148,252,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(92,148,252,0.03) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative; z-index: 1;
+    background: linear-gradient(180deg, #000428 0%, #1a1a3e 100%);
+    border-bottom: 4px solid var(--sky);
+    padding: 14px 20px;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+
+  .tower-icon {
+    width: 28px; height: 44px; flex-shrink: 0;
+    background:
+      linear-gradient(var(--sky-dark) 0 8px, #c87840 8px 16px, #a8d8f0 16px 20px,
+      #c87840 20px 28px, #a8d8f0 28px 32px, #c87840 32px 40px, #f8e8a0 40px 44px);
+    border: 2px solid #333;
+  }
+
+  h1 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(9px, 2.5vw, 15px);
+    color: var(--gold);
+    text-shadow: 3px 3px 0 #000;
+    line-height: 1.5;
+  }
+
+  .subtitle { font-size: 20px; color: var(--sky); margin-top: 2px; }
+
+  .global-stats { margin-left: auto; text-align: right; font-size: 18px; color: var(--muted); }
+  .global-stats strong { color: var(--gold); font-size: 22px; }
+
+  /* Legend */
+  .legend {
+    position: relative; z-index: 1;
+    display: flex; gap: 18px; flex-wrap: wrap;
+    padding: 8px 20px;
+    background: rgba(0,0,0,0.35);
+    border-bottom: 2px solid #1a1a3a;
+    align-items: center;
+    font-size: 17px;
+  }
+  .legend-title { color: var(--muted); margin-right: 4px; }
+  .lvl-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border: 2px solid; font-size: 15px;
+  }
+  .lv2 { border-color: var(--none-col); color: var(--none-col); }
+  .lv3 { border-color: var(--bronze); color: var(--bronze); }
+  .lv4 { border-color: var(--silver); color: var(--silver); }
+  .lv5 { border-color: var(--gold); color: var(--gold); }
+
+  /* Controls */
+  .controls {
+    position: relative; z-index: 1;
+    display: flex; gap: 8px; padding: 10px 20px;
+    background: rgba(0,0,0,0.4); border-bottom: 2px solid #222;
+    flex-wrap: wrap; align-items: center;
+  }
+
+  .search-box {
+    flex: 1; min-width: 160px;
+    background: #0a0a1a; border: 2px solid var(--sky-dark);
+    color: var(--text); font-family: 'VT323', monospace; font-size: 20px;
+    padding: 5px 12px; outline: none;
+  }
+  .search-box:focus { border-color: var(--sky); }
+  .search-box::placeholder { color: var(--muted); }
+
+  .filter-btn {
+    background: #0a0a1a; border: 2px solid #333; color: var(--muted);
+    font-family: 'VT323', monospace; font-size: 17px;
+    padding: 5px 12px; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .filter-btn:hover, .filter-btn.active {
+    border-color: var(--gold); color: var(--gold); background: rgba(248,192,0,0.08);
+  }
+
+  /* Main grid */
+  main {
+    position: relative; z-index: 1;
+    padding: 18px; display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 16px; max-width: 1400px; margin: 0 auto;
+  }
+
+  /* Collection card */
+  .collection {
+    background: var(--card-bg);
+    border: 3px solid #2a2a4a;
+    transition: border-color 0.2s;
+  }
+  .collection:hover { border-color: var(--sky-dark); }
+
+  .coll-header {
+    background: linear-gradient(135deg, #0f0f2a, #1a1a40);
+    border-bottom: 3px solid var(--sky-dark);
+    padding: 9px 14px; display: flex; align-items: center; gap: 10px;
+  }
+
+  .coll-emoji { font-size: 20px; flex-shrink: 0; }
+
+  .coll-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(6px, 1.8vw, 9px);
+    color: var(--sky); flex: 1; line-height: 1.6;
+  }
+
+  .coll-count { font-size: 17px; color: var(--muted); white-space: nowrap; }
+  .coll-count .done { color: var(--green); }
+
+  .prog-wrap { height: 5px; background: #0a0a1a; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, var(--green-dark), var(--green)); transition: width 0.4s; }
+
+  /* Bitizen rows */
+  .bitizens { padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+
+  .bitizen {
+    display: flex; align-items: center; gap: 7px;
+    padding: 6px 9px;
+    background: rgba(255,255,255,0.025);
+    border: 1px solid #1e1e3a;
+    transition: background 0.15s;
+  }
+  .bitizen:hover { background: rgba(255,255,255,0.06); }
+
+  .bit-name {
+    flex: 1; font-size: 19px; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Level badge */
+  .lvl-tag {
+    font-size: 13px; font-family: 'Press Start 2P', monospace;
+    padding: 2px 5px; border: 2px solid; flex-shrink: 0; line-height: 1.4;
+    min-width: 54px; text-align: center;
+  }
+  .tag-2 { color: var(--none-col); border-color: var(--none-col); background: rgba(144,144,168,0.08); }
+  .tag-3 { color: var(--bronze); border-color: var(--bronze); background: rgba(205,127,50,0.1); }
+  .tag-4 { color: var(--silver); border-color: var(--silver); background: rgba(168,200,240,0.1); }
+  .tag-5 { color: var(--gold); border-color: var(--gold); background: rgba(248,192,0,0.1); }
+
+  /* Card counter */
+  .counter { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+
+  .cbtn {
+    width: 26px; height: 26px;
+    border: 2px solid #444; background: #0a0a1a;
+    color: var(--text); font-family: 'VT323', monospace;
+    font-size: 20px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1; transition: all 0.1s; padding: 0;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+  }
+  .cbtn:not(:disabled):hover { border-color: var(--sky); background: rgba(92,148,252,0.15); }
+  .cbtn:active:not(:disabled) { transform: scale(0.88); }
+  .cbtn:disabled { opacity: 0.25; cursor: default; }
+
+  .cval { width: 30px; text-align: center; font-size: 21px; color: var(--gold); }
+  .cmax { font-size: 15px; color: var(--muted); }
+
+  /* Promote button */
+  .promote-btn {
+    font-family: 'VT323', monospace; font-size: 15px;
+    padding: 2px 7px; border: 2px solid var(--green); color: var(--green);
+    background: rgba(56,176,56,0.1); cursor: pointer;
+    transition: all 0.15s; white-space: nowrap; flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .promote-btn:hover { background: rgba(56,176,56,0.25); }
+  .promote-btn:active { transform: scale(0.92); }
+
+  /* Maxed state */
+  .bitizen.is-maxed { background: rgba(248,192,0,0.05); border-color: rgba(248,192,0,0.18); }
+  .bitizen.is-maxed .bit-name { color: var(--gold); }
+
+  /* Export/Import */
+  .io-btn {
+    font-family: 'VT323', monospace; font-size: 17px;
+    padding: 5px 12px; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .export-btn {
+    background: rgba(92,148,252,0.1); border: 2px solid var(--sky-dark); color: var(--sky);
+  }
+  .export-btn:hover { background: rgba(92,148,252,0.25); border-color: var(--sky); }
+  .import-btn {
+    background: rgba(248,192,0,0.08); border: 2px solid var(--gold-dark); color: var(--gold);
+  }
+  .import-btn:hover { background: rgba(248,192,0,0.2); border-color: var(--gold); }
+  #importFile { display: none; }
+
+  /* Save notice */
+  .save-toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 200;
+    background: var(--green-dark); border: 3px solid var(--green);
+    color: #fff; font-family: 'VT323', monospace; font-size: 20px;
+    padding: 8px 16px; pointer-events: none;
+    opacity: 0; transform: translateY(8px);
+    transition: all 0.25s;
+  }
+  .save-toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 480px) {
+    main { padding: 8px; gap: 10px; }
+    .bit-name { font-size: 17px; }
+    .lvl-tag { font-size: 11px; min-width: 46px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="tower-icon"></div>
+  <div>
+    <h1>TINY TOWER<br>BITIZEN TRACKER</h1>
+    <div class="subtitle">Leg Bits Collection</div>
+  </div>
+  <div class="global-stats" id="globalStats"></div>
+</header>
+
+<div class="legend">
+  <span class="legend-title">LEVELS:</span>
+  <span class="lvl-badge lv2">✦ NONE &nbsp;(0–3)</span>
+  <span class="lvl-badge lv3">🥉 BRONZE (0–4)</span>
+  <span class="lvl-badge lv4">🥈 SILVER &nbsp;(0–6)</span>
+  <span class="lvl-badge lv5">🥇 GOLD &nbsp; (0–6)</span>
+</div>
+
+<div class="controls">
+  <input class="search-box" type="search" placeholder="🔍 Search bitizen or collection..." id="searchInput" oninput="renderAll()">
+  <button class="filter-btn active" id="f-all"   onclick="setFilter('all')">ALL</button>
+  <button class="filter-btn"        id="f-needs" onclick="setFilter('needs')">NEEDS CARDS</button>
+  <button class="filter-btn"        id="f-ready" onclick="setFilter('ready')">READY TO PROMOTE ▲</button>
+  <button class="filter-btn"        id="f-maxed" onclick="setFilter('maxed')">MAXED ✓</button>
+  <div style="margin-left:auto;display:flex;gap:8px;flex-shrink:0">
+    <button class="io-btn export-btn" onclick="exportSave()">💾 EXPORT</button>
+    <button class="io-btn import-btn" onclick="document.getElementById('importFile').click()">📂 IMPORT</button>
+    <input type="file" id="importFile" accept=".json" onchange="importSave(event)">
+  </div>
+</div>
+
+<main id="main"></main>
+<div class="save-toast" id="toast">✓ SAVED</div>
+
+<script>
+// Level system
+// level 2 (None):   max 3 cards  → promotes to level 3 at 0/4
+// level 3 (Bronze): max 4 cards  → promotes to level 4 at 0/6
+// level 4 (Silver): max 6 cards  → promotes to level 5 at 0/6
+// level 5 (Gold):   max 6 cards  → maxed when 6/6
+
+const LEVEL_MAX   = { 2: 3, 3: 4, 4: 6, 5: 6 };
+const LEVEL_LABEL = { 2: 'NONE', 3: 'BRNZ', 4: 'SLVR', 5: 'GOLD' };
+const LEVEL_TAG   = { 2: 'tag-2', 3: 'tag-3', 4: 'tag-4', 5: 'tag-5' };
+const EMOJIS      = ['🎬','⚔️','📺','🚀','🎮','🎵','🏈','🎭','⚡','🌟','🗡️','🐢'];
+
+const DATA = [{"name":"Animated Movies","bitizens":[{"name":"Space Ranger","level":4,"cards":2},{"name":"Ogre","level":3,"cards":2},{"name":"Incredible Man","level":3,"cards":1},{"name":"Alien Pet","level":3,"cards":1},{"name":"Hidden Chef","level":2,"cards":1},{"name":"Frozen Sloth","level":5,"cards":0}]},{"name":"Fantasy Movies & Series","bitizens":[{"name":"Mighty Wizard","level":4,"cards":3},{"name":"Monster Hunter","level":3,"cards":2},{"name":"Pan","level":2,"cards":2},{"name":"Wacky Pirate","level":2,"cards":2},{"name":"North Prince","level":3,"cards":1},{"name":"Barbarian","level":4,"cards":0}]},{"name":"Animated Series","bitizens":[{"name":"Blue Haired Lady","level":4,"cards":2},{"name":"Marsh's Boy","level":4,"cards":2},{"name":"Basket Burglar","level":4,"cards":2},{"name":"Old Explorer","level":3,"cards":2},{"name":"Dog's Human","level":4,"cards":1},{"name":"Crazy Scientist","level":3,"cards":1},{"name":"Katana Master","level":5,"cards":0}]},{"name":"Sci-Fi","bitizens":[{"name":"Son of Duke","level":3,"cards":3},{"name":"Time Traveller","level":3,"cards":2},{"name":"Vulcan","level":3,"cards":2},{"name":"Neon Biker","level":3,"cards":2},{"name":"Dr. What","level":4,"cards":1},{"name":"Hasta la Vista","level":4,"cards":1},{"name":"Alien Agent","level":4,"cards":0},{"name":"Slomo Guy","level":3,"cards":0}]},{"name":"Video Games","bitizens":[{"name":"Sister Guardian","level":4,"cards":4},{"name":"Tomb Crawler","level":4,"cards":3},{"name":"Pest Control","level":3,"cards":3},{"name":"God Slayer","level":3,"cards":3},{"name":"Fireball Master","level":4,"cards":1},{"name":"Vault Dweller","level":4,"cards":1},{"name":"Relic Thief","level":3,"cards":1},{"name":"Mute Scientist","level":4,"cards":0}]},{"name":"Music Icons","bitizens":[{"name":"King of Pop","level":3,"cards":3},{"name":"Long Tongue","level":3,"cards":1},{"name":"NY Singer","level":4,"cards":0},{"name":"Eeeooo Man","level":4,"cards":0},{"name":"RocknRoll King","level":3,"cards":0},{"name":"Spicy Girl","level":3,"cards":0}]},{"name":"American Sports","bitizens":[{"name":"Tom TD","level":2,"cards":2},{"name":"Great One","level":4,"cards":1},{"name":"Bambino","level":3,"cards":1},{"name":"Momma Smash","level":3,"cards":1},{"name":"The Greatest","level":2,"cards":1},{"name":"Flying Fish","level":4,"cards":0},{"name":"GOAT","level":3,"cards":0}]},{"name":"Acting Icons","bitizens":[{"name":"Mr Scissors","level":2,"cards":2},{"name":"The Runner","level":2,"cards":2},{"name":"John McCop","level":3,"cards":1},{"name":"The Bride","level":2,"cards":1},{"name":"Secret Agent","level":3,"cards":0},{"name":"Blonde Bombshell","level":3,"cards":0},{"name":"Gunslinger","level":2,"cards":0}]},{"name":"Greek Gods","bitizens":[{"name":"Centaur","level":4,"cards":2},{"name":"Minotaur","level":2,"cards":2},{"name":"Poseidon","level":2,"cards":2},{"name":"Medusa","level":3,"cards":1},{"name":"Ares","level":3,"cards":1},{"name":"Hercules","level":3,"cards":1},{"name":"Zeus","level":2,"cards":1}]},{"name":"Pop Culture Pantheon","bitizens":[{"name":"Elijah Bagfoot","level":3,"cards":2},{"name":"Green Face","level":2,"cards":2},{"name":"Cybercop","level":2,"cards":2},{"name":"Baldemort","level":2,"cards":2},{"name":"Flexibot","level":2,"cards":1},{"name":"Marvin Geek","level":4,"cards":0},{"name":"Mr Lentil","level":3,"cards":0}]},{"name":"Slash Club","bitizens":[{"name":"Dragon Slayer","level":2,"cards":2},{"name":"Swordmaster","level":3,"cards":1},{"name":"Him Guy","level":3,"cards":1},{"name":"Johnny Axe","level":2,"cards":1},{"name":"Hoplite","level":2,"cards":1},{"name":"Amazon Princess","level":3,"cards":0}]},{"name":"Warrior Turtle","bitizens":[{"name":"Yellow Suit","level":2,"cards":2},{"name":"Red Turtle","level":2,"cards":2},{"name":"Shredder","level":3,"cards":1},{"name":"Purple Turtle","level":3,"cards":1},{"name":"Orange Turtle","level":3,"cards":0},{"name":"Masked Vigilante","level":3,"cards":0},{"name":"Splinter","level":3,"cards":0},{"name":"Blue Turtle","level":2,"cards":0}]}];
+
+// Load state
+let state;
+try {
+  const raw = localStorage.getItem('bitizen_v2');
+  state = raw ? JSON.parse(raw) : null;
+} catch(e) { state = null; }
+
+if (!state) {
+  state = {};
+  DATA.forEach(c => c.bitizens.forEach(b => {
+    state[c.name + '|' + b.name] = { level: b.level, cards: b.cards };
+  }));
+}
+
+function key(cName, bName) { return cName + '|' + bName; }
+
+function getS(cName, bName) {
+  const k = key(cName, bName);
+  if (!state[k]) {
+    const c = DATA.find(x => x.name === cName);
+    const b = c.bitizens.find(x => x.name === bName);
+    state[k] = { level: b.level, cards: b.cards };
+  }
+  return state[k];
+}
+
+function isMaxed(s) { return s.level === 5 && s.cards >= LEVEL_MAX[5]; }
+function isReadyToPromote(s) { return s.level < 5 && s.cards >= LEVEL_MAX[s.level]; }
+
+function save() {
+  try { localStorage.setItem('bitizen_v2', JSON.stringify(state)); } catch(e) {}
+  showToast('✓ SAVED');
+}
+
+function changeCards(cName, bName, delta) {
+  const s = getS(cName, bName);
+  s.cards = Math.max(0, Math.min(LEVEL_MAX[s.level], s.cards + delta));
+  save(); renderAll(); updateStats();
+}
+
+function promote(cName, bName) {
+  const s = getS(cName, bName);
+  if (s.level < 5 && s.cards >= LEVEL_MAX[s.level]) {
+    s.level += 1;
+    s.cards = 0;
+    save(); renderAll(); updateStats();
+  }
+}
+
+function demote(cName, bName) {
+  const s = getS(cName, bName);
+  if (s.level > 2) {
+    s.level -= 1;
+    s.cards = 0;
+    save(); renderAll(); updateStats();
+  }
+}
+
+let currentFilter = 'all';
+
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('f-' + f).classList.add('active');
+  renderAll();
+}
+
+function esc(s) { return s.replace(/'/g, "\\'"); }
+
+function renderAll() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const main = document.getElementById('main');
+  main.innerHTML = '';
+
+  DATA.forEach((coll, ci) => {
+    const bits = coll.bitizens.filter(b => {
+      const s = getS(coll.name, b.name);
+      if (search && !b.name.toLowerCase().includes(search) && !coll.name.toLowerCase().includes(search)) return false;
+      if (currentFilter === 'maxed') return isMaxed(s);
+      if (currentFilter === 'needs') return !isMaxed(s) && !isReadyToPromote(s);
+      if (currentFilter === 'ready') return isReadyToPromote(s);
+      return true;
+    });
+
+    if (bits.length === 0) return;
+
+    // Progress: count maxed bitizens
+    const total = coll.bitizens.length;
+    const maxedCount = coll.bitizens.filter(b => isMaxed(getS(coll.name, b.name))).length;
+    const readyCount = coll.bitizens.filter(b => isReadyToPromote(getS(coll.name, b.name))).length;
+    const pct = Math.round(maxedCount / total * 100);
+
+    const rows = bits.map(b => {
+      const s = getS(coll.name, b.name);
+      const maxCards = LEVEL_MAX[s.level];
+      const maxed = isMaxed(s);
+      const ready = isReadyToPromote(s);
+      const cn = esc(coll.name), bn = esc(b.name);
+
+      return `
+        <div class="bitizen${maxed ? ' is-maxed' : ''}">
+          <span class="lvl-tag ${LEVEL_TAG[s.level]}" title="Right-click to demote" onclick="" ondblclick="demote('${cn}','${bn}')">${LEVEL_LABEL[s.level]}</span>
+          <span class="bit-name" title="${b.name}">${b.name}</span>
+          ${ready ? `<button class="promote-btn" onclick="promote('${cn}','${bn}')">▲ PROMOTE</button>` : ''}
+          ${maxed ? `<span style="color:var(--gold);font-size:17px;flex-shrink:0">★ MAX</span>` : ''}
+          <div class="counter">
+            <button class="cbtn" onclick="changeCards('${cn}','${bn}',-1)" ${s.cards<=0?'disabled':''}>−</button>
+            <span class="cval">${s.cards}</span>
+            <span class="cmax">/${maxCards}</span>
+            <button class="cbtn" onclick="changeCards('${cn}','${bn}',1)" ${s.cards>=maxCards?'disabled':''}>+</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    const card = document.createElement('div');
+    card.className = 'collection';
+    card.innerHTML = `
+      <div class="coll-header">
+        <span class="coll-emoji">${EMOJIS[ci % EMOJIS.length]}</span>
+        <span class="coll-title">${coll.name}</span>
+        ${readyCount > 0 ? `<span style="color:var(--green);font-size:16px;margin-right:6px" title="${readyCount} ready to promote">▲${readyCount}</span>` : ''}
+        <span class="coll-count">${maxedCount > 0 ? `<span class="done">${maxedCount}</span>/` : ''}${total}</span>
+      </div>
+      <div class="prog-wrap"><div class="prog-fill" style="width:${pct}%"></div></div>
+      <div class="bitizens">${rows}</div>
+    `;
+    main.appendChild(card);
+  });
+
+  if (!main.children.length) {
+    main.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted);font-size:22px">NO BITIZENS MATCH YOUR FILTER</div>`;
+  }
+}
+
+function updateStats() {
+  let total = 0, goldCount = 0, readyCount = 0;
+  DATA.forEach(c => c.bitizens.forEach(b => {
+    total++;
+    const s = getS(c.name, b.name);
+    if (isMaxed(s)) goldCount++;
+    if (isReadyToPromote(s)) readyCount++;
+  }));
+  document.getElementById('globalStats').innerHTML =
+    `<strong>${goldCount}</strong>/${total} GOLD MAX` +
+    (readyCount > 0 ? `<br><span style="color:var(--green);font-size:16px">▲ ${readyCount} READY TO PROMOTE</span>` : '');
+}
+
+renderAll();
+updateStats();
+
+function exportSave() {
+  const date = new Date().toISOString().slice(0,10);
+  const payload = JSON.stringify({ version: 2, date, state }, null, 2);
+  const blob = new Blob([payload], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `bitizens-${date}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('💾 EXPORTED!');
+}
+
+function importSave(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed.state) throw new Error('Invalid file');
+      if (!confirm('Import this save? Your current progress will be replaced.')) return;
+      state = parsed.state;
+      localStorage.setItem('bitizen_v2', JSON.stringify(state));
+      renderAll();
+      updateStats();
+      showToast('📂 IMPORTED!');
+    } catch(err) {
+      alert('Could not read save file. Make sure it was exported from this tracker.');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._st);
+  window._st = setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.textContent = '✓ SAVED', 300); }, 1800);
+}
+</script>
+</body>
+</html>
